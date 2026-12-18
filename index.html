@@ -140,10 +140,8 @@
   <div id="sheetWrap"><div id="sheet"></div></div>
   <div id="toast"></div>
   <nav id="nav">
-    <button data-view="village" class="sel"><span class="ic">🏡</span>Village</button>
-    <button data-view="people"><span class="ic">🧑‍🤝‍🧑</span>Habitants</button>
-    <button data-view="create"><span class="ic">➕</span>Créer</button>
-    <button data-view="journal"><span class="ic">📰</span>Journal</button>
+    <button data-view="create" onclick="showView('create')"><span class="ic">➕</span>Créer</button>
+    <button onclick="gatherLine()"><span class="ic">🧑‍🤝‍🧑</span>Rassembler en ligne</button>
   </nav>
 </div>
 <script>
@@ -532,36 +530,40 @@ function renderHud(){
     <span class="pill">${icon} ${String(state.hour).padStart(2,"0")}h00</span>
     <span class="pill">🧑 ${state.chars.length} habitant${state.chars.length>1?"s":""}</span>
     <span class="pill">💰 ${total} €</span>
-    <button class="hudbtn" onclick="togglePlay()">${playing?"⏸ Pause":"▶ Vivre"}</button>
-    <button class="hudbtn musicBtn" style="margin-left:0" onclick="toggleMusic()">${music.on?"🎵 Musique":"🔇 Musique"}</button>`;
+`;
 }
 function renderVillage(){
   const panel = state.chars.length===0
     ? `<h2>Ta place est vide ! 🏡</h2><p>Crée ton premier personnage, choisis son visage, son métier, sa personnalité… puis regarde-le vivre sa vie sur la place.</p>
-       <button class="bigbtn alt" onclick="showView('create')">➕ Créer mon premier personnage</button>`
+       <p>Appuie sur <b>➕ Créer</b> dans la barre du bas pour donner vie à ton premier personnage.</p>`
     : `<h2>La vie sur la place</h2>
        <p>${state.chars.slice(0,4).map(c=>`<b>${esc(c.name)}</b> ${activityOf(c)}`).join(" · ")}${state.chars.length>4?" · …":""}</p>
        <p>👆 Touche un personnage pour voir sa vie. Glisse pour tourner autour de la place, pince pour zoomer.</p>`;
   if(document.getElementById("plaza")){
     $("#villagePanel").innerHTML=panel;
-    const b=document.getElementById("playLabel"); if(b) b.textContent=playing?"Pause":"Vivre";
     return;
   }
   $("#scene").outerHTML=`<div id="plazaWrap"><canvas id="plaza" width="900" height="1020"></canvas>
-    <div class="sideRail left">
-      <button class="wiiBtn" onclick="resetCamera()" title="Recentrer la caméra"><svg viewBox="0 0 48 48" fill="none" stroke="#5f716b" stroke-width="5" stroke-linecap="round"><path d="M38 24 A14 14 0 1 1 34 13"/><path d="M35 4 L34 14 L25 11" fill="#5f716b" stroke="none"/></svg>Caméra</button>
-      <button class="wiiBtn" onclick="showView('people')" title="Habitants"><svg viewBox="0 0 48 48" fill="none" stroke="#5f716b" stroke-width="3.4" stroke-linecap="round"><circle cx="24" cy="24" r="17" fill="#eef2ef"/><circle cx="17.5" cy="20" r="2.4" fill="#5f716b" stroke="none"/><circle cx="30.5" cy="20" r="2.4" fill="#5f716b" stroke="none"/><path d="M16 29 Q24 36 32 29"/></svg>Habitants</button>
-      <button class="wiiBtn" onclick="showView('create')" title="Nouveau personnage"><svg viewBox="0 0 48 48" fill="none" stroke="#5f716b" stroke-width="3.4" stroke-linecap="round"><circle cx="24" cy="24" r="17" fill="#eef2ef"/><circle cx="17.5" cy="20" r="2.4" fill="#5f716b" stroke="none"/><circle cx="30.5" cy="20" r="2.4" fill="#5f716b" stroke="none"/><path d="M16 29 Q24 36 32 29"/></svg>＋ Nouveau</button>
-      <button class="wiiBtn" onclick="nextDay()" title="Jour suivant"><svg viewBox="0 0 48 48" fill="#5f716b"><circle cx="24" cy="7" r="3.4"/><circle cx="36" cy="12" r="3.4"/><circle cx="41" cy="24" r="3.4"/><circle cx="36" cy="36" r="3.4"/><circle cx="24" cy="41" r="3.4"/><circle cx="12" cy="36" r="3.4"/><circle cx="7" cy="24" r="3.4"/><circle cx="12" cy="12" r="3.4"/></svg>Jour +1</button>
-    </div>
-    <div class="sideRail right">
-      <button class="wiiBtn" onclick="showView('people')" title="Tous les habitants"><svg viewBox="0 0 48 48" fill="#5f716b"><circle cx="24" cy="15" r="6"/><path d="M14 40 Q15 26 24 26 Q33 26 34 40Z"/><circle cx="9" cy="19" r="4.6"/><path d="M2 38 Q3 28 9 28 Q14 28 15 38Z"/><circle cx="39" cy="19" r="4.6"/><path d="M33 38 Q34 28 39 28 Q45 28 46 38Z"/></svg>Groupe</button>
-      <button class="wiiBtn square musicBtn" onclick="toggleMusic()" title="Musique"><svg viewBox="0 0 48 48"><rect x="17" y="4" width="15" height="40" rx="5" transform="rotate(38 24 24)" fill="#5f716b"/><circle cx="31" cy="15" r="3" fill="#fff"/><path d="M24 24 l3 3 M27 21 l-3 6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Musique</button>
-      <button class="wiiBtn square" onclick="showView('journal')" title="Journal"><svg viewBox="0 0 48 48" fill="none" stroke="#5f716b" stroke-width="3.4"><rect x="5" y="12" width="38" height="26" rx="5" fill="#eef2ef"/><path d="M6 15 L24 29 L42 15"/><circle cx="24" cy="27" r="6.5" fill="#fff"/><circle cx="21.8" cy="25.6" r="1.3" fill="#5f716b" stroke="none"/><circle cx="26.2" cy="25.6" r="1.3" fill="#5f716b" stroke="none"/><path d="M21 29.6 Q24 32 27 29.6" stroke-linecap="round"/></svg>Journal</button>
-      <button class="wiiBtn square" id="playBtn" onclick="togglePlay()" title="Laisser vivre"><svg viewBox="0 0 48 48" fill="#5f716b"><path d="M17 12 L38 24 L17 36Z"/></svg><span id="playLabel">Vivre</span></button>
-    </div></div>`;
+</div>`;
   $("#villagePanel").innerHTML=panel;
   attachPlazaEvents();
+}
+function gatherLine(){
+  showView("village");
+  const n=state.chars.length;
+  if(!n){toast("🏡 Crée d'abord un personnage !");return;}
+  const perRow=n<=8?n:Math.ceil(n/Math.ceil(n/8));
+  const rows=Math.ceil(n/perRow);
+  state.chars.forEach((c,i)=>{
+    const row=Math.floor(i/perRow),col=i%perRow;
+    const inRow=Math.min(perRow,n-row*perRow);
+    c._tx=inRow===1?50:14+col*(72/(inRow-1));
+    c._tz=72+(row-(rows-1)/2)*11;
+    c._wait=Date.now()+60000;
+    c._rot3=0;c._rot=0;
+  });
+  camRot=0;camPitch=0.5;camZoom=1.12;
+  toast("🧑‍🤝‍🧑 Tout le monde en ligne !");
 }
 function resetCamera(){camRot=0;camPitch=0.5;camZoom=1.12;toast("🎥 Caméra recentrée");}
 function attachPlazaEvents(){
@@ -936,7 +938,7 @@ function showView(name){ currentView=name;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("sel",b.dataset.view===name));
   $("#main").scrollTop=0;
 }
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
+/* navigation : boutons Créer et Rassembler en ligne uniquement */
 
 /* ================= Créateur de personnage ================= */
 let draft = freshDraft();
