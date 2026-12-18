@@ -943,7 +943,7 @@ function showView(name){ currentView=name;
 /* ================= Créateur de personnage ================= */
 let draft = freshDraft();
 function freshDraft(){
-  return {name:"",age:25,skin:rnd(0,5),hair:rnd(0,5),hairColor:rnd(0,9),eyes:rnd(0,3),mouth:rnd(0,3),
+  return {name:"",age:25,body:rnd(0,1),skin:rnd(0,5),hair:rnd(0,5),hairColor:rnd(0,9),eyes:rnd(0,3),mouth:rnd(0,3),
     outfit:rnd(0,9),accessory:pick([0,0,0,1,2,3,4]),trait:pick(TRAITS),job:"Sans emploi"};
 }
 function optGroup(title,options,key){
@@ -960,7 +960,8 @@ function renderCreator(){
   let panel="";
   if(draftCat==="profil") panel=`<div class="group"><h3>Prénom</h3>
       <input type="text" id="draftName" maxlength="20" placeholder="Ex : Léo, Emma, Patrick…" value="${esc(draft.name)}" oninput="draft.name=this.value;document.getElementById('previewName').textContent=this.value||'Ton personnage'">
-      <h3 style="margin-top:16px">Âge : <span id="ageVal">${draft.age}</span> ans</h3>
+      </div>${optGroup("Corps (modèle Quaternius CC0)",["🧍 Homme","🧍‍♀️ Femme"],"body")}<div class="group">
+      <h3>Âge : <span id="ageVal">${draft.age}</span> ans</h3>
       <input type="range" min="4" max="90" value="${draft.age}" oninput="draft.age=+this.value;document.getElementById('ageVal').textContent=this.value;refreshPreviewSub()">
       <h3 style="margin-top:16px">Personnalité</h3><div class="opts">${TRAITS.map(t=>
         `<button class="opt ${draft.trait===t?"sel":""}" onclick="draft.trait='${t}';renderCreator()">${t}</button>`).join("")}</div></div>`;
@@ -1167,7 +1168,7 @@ let threeState="loading"; /* loading | ready | failed */
     const sc=document.createElement("script");
     sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
     sc.async=true;
-    sc.onload=()=>{clearTimeout(timer);done(typeof THREE!=="undefined");};
+    sc.onload=()=>{clearTimeout(timer);done(typeof THREE!=="undefined");if(threeState==="ready")loadQuaternius();};
     sc.onerror=()=>{clearTimeout(timer);done(false);};
     document.head.appendChild(sc);
   }catch(e){clearTimeout(timer);done(false);}
@@ -1295,6 +1296,147 @@ function hairTexture(color){
   const tex=new THREE.CanvasTexture(cv);
   tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,1);
   return tex;
+}
+/* ===== Modèles Quaternius « Universal Base Characters » (CC0, domaine public) =====
+   Corps homme/femme, coiffures et animations de marche, chargés depuis un CDN.
+   En cas d'échec, le personnage procédural prend le relais. */
+const Q={ready:false,male:null,female:null,hair:{},clips:{}};
+const Q_BODY="https://cdn.jsdelivr.net/gh/NafisRayan/Animate-Rigged-Humanoid-No-Blender@5821923af517ac5fdc82505faa92a0d575fc1b1a/Universal%20Base%20Characters%5BStandard%5D/Universal%20Base%20Characters%5BStandard%5D/Base%20Characters/Godot%20-%20UE/";
+const Q_ASSETS="https://cdn.jsdelivr.net/gh/deepak982/officelapse@8ffb08693a376a043df5ec669da954186baea3dd/assets/";
+function loadScript(src){
+  return new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");sc.src=src;sc.async=true;
+    sc.onload=resolve;sc.onerror=reject;document.head.appendChild(sc);
+  });
+}
+async function loadQuaternius(){
+  try{
+    await loadScript("https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js");
+    await loadScript("https://unpkg.com/three@0.128.0/examples/js/utils/SkeletonUtils.js");
+    const manager=new THREE.LoadingManager();
+    manager.setURLModifier(url=>/\.png(\?|$)/i.test(url)
+      ?"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII="
+      :url);
+    const loader=new THREE.GLTFLoader(manager);
+    const load=url=>new Promise((resolve,reject)=>loader.load(url,resolve,undefined,reject));
+    const [male,female,parted,long,buzzed,buns,walk,idle,talk]=await Promise.all([
+      load(Q_BODY+"Superhero_Male_FullBody.gltf"),
+      load(Q_BODY+"Superhero_Female_FullBody.gltf"),
+      load(Q_ASSETS+"hair/hair-parted.glb"),
+      load(Q_ASSETS+"hair/hair-long.glb"),
+      load(Q_ASSETS+"hair/hair-buzzed.glb"),
+      load(Q_ASSETS+"hair/hair-buns.glb"),
+      load(Q_ASSETS+"clips/walk_loop.glb"),
+      load(Q_ASSETS+"clips/idle_loop.glb"),
+      load(Q_ASSETS+"clips/idle_talking_loop.glb")
+    ]);
+    Q.male=male;Q.female=female;
+    Q.hair={parted,long,buzzed,buns};
+    Q.clips={walk:walk.animations[0],idle:idle.animations[0],talk:talk.animations[0]};
+    Q.ready=true;
+    if(three) three.chars.clear();
+    if(preview3d) preview3d.sig="";
+  }catch(e){Q.ready=false;}
+}
+function outfitMaterial(c){
+  const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.72,metalness:0.02});
+  const uniforms={
+    uSkin:{value:new THREE.Color(SKINS[c.skin])},
+    uOutfit:{value:new THREE.Color(OUTFITS[c.outfit])},
+    uPants:{value:new THREE.Color("#3d4754")},
+    uShirt:{value:new THREE.Color("#ffffff")},
+    uShoes:{value:new THREE.Color("#2b2118")}
+  };
+  m.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,uniforms);
+    shader.vertexShader="varying vec3 vBind;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>","#include <begin_vertex>\n vBind=position;");
+    shader.fragmentShader=("varying vec3 vBind;\nuniform vec3 uSkin,uOutfit,uPants,uShirt,uShoes;\n"
+      +shader.fragmentShader).replace("#include <color_fragment>",`#include <color_fragment>
+      vec3 zone=uSkin;
+      if(vBind.y<0.13) zone=uShoes;
+      else if(vBind.y<1.02) zone=uPants;
+      else if(vBind.y<1.52){
+        zone=uOutfit;
+        if(vBind.z>0.05&&abs(vBind.x)<0.08&&vBind.y>1.08) zone=uShirt;
+        if(abs(vBind.x)>0.8) zone=uSkin;
+      }
+      diffuseColor.rgb=zone;`);
+  };
+  return m;
+}
+function buildQuaternius(c){
+  const g=new THREE.Group();
+  const female=c.body!=null?c.body===1:(c.hair===1||c.hair===3);
+  const model=THREE.SkeletonUtils.clone((female?Q.female:Q.male).scene);
+  model.scale.set(1.16,1.32,1.16);
+  const hairMat=mat3(HAIR_COLORS[c.hairColor],0.62);
+  model.traverse(o=>{
+    if(o.isMesh){
+      o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+      const name=(o.material&&o.material.name)||"";
+      if(/eye/i.test(name)) o.material=mat3("#33241a",0.25);
+      else if(/hair|brow/i.test(name)) o.material=hairMat;
+      else o.material=outfitMaterial(c);
+    }
+  });
+  g.add(model);
+  const head=model.getObjectByName("Head");
+  const hairKey=["parted","long","buzzed","buns","parted",null][c.hair];
+  if(head&&hairKey&&Q.hair[hairKey]){
+    const hair=Q.hair[hairKey].scene.clone(true);
+    hair.traverse(o=>{if(o.isMesh){o.material=hairMat;o.castShadow=true;o.frustumCulled=false;}});
+    if(c.hair===4) hair.scale.setScalar(1.12);
+    head.add(hair);
+  }
+  if(head&&c.accessory){
+    const addAcc=(geo,color,x,y,z)=>{
+      const m=new THREE.Mesh(geo,mat3(color,0.6));m.position.set(x,y,z);m.castShadow=true;head.add(m);return m;
+    };
+    if(c.accessory===1||c.accessory===4){
+      for(const d of [-1,1]){
+        const lens=addAcc(new THREE.TorusGeometry(0.03,0.005,8,20),
+          c.accessory===4?"#141a1f":"#2f3a40",d*0.037,0.015,0.088);
+        if(c.accessory===4){
+          const glass=addAcc(new THREE.CircleGeometry(0.028,20),"#141a1f",d*0.037,0.015,0.087);
+          glass.material.transparent=true;glass.material.opacity=0.85;
+        }
+      }
+      addAcc(new THREE.BoxGeometry(0.03,0.006,0.006),"#2f3a40",0,0.02,0.088);
+    }
+    if(c.accessory===2){
+      const cap=addAcc(new THREE.SphereGeometry(0.105,20,14,0,Math.PI*2,0,Math.PI*0.55),
+        OUTFITS[c.outfit],0,0.045,-0.005);
+      cap.scale.set(0.95,0.85,1.05);
+      const brim=addAcc(new THREE.CylinderGeometry(0.075,0.08,0.012,20),OUTFITS[c.outfit],0,0.055,0.13);
+      brim.scale.set(1,1,1.35);
+    }
+    if(c.accessory===3){
+      addAcc(new THREE.CylinderGeometry(0.16,0.16,0.012,24),"#dcb34e",0,0.1,0);
+      addAcc(new THREE.CylinderGeometry(0.085,0.1,0.08,20),"#f2d06b",0,0.14,0);
+    }
+  }
+  const mixer=new THREE.AnimationMixer(model);
+  const actions={};
+  for(const key of ["walk","idle","talk"]){
+    if(Q.clips[key]){actions[key]=mixer.clipAction(Q.clips[key]);actions[key].play();actions[key].weight=key==="idle"?1:0;}
+  }
+  const bubble=textSprite("",1);bubble.position.set(0,2.75,0);bubble.visible=false;g.add(bubble);
+  g.userData={mixer,actions,anim:"idle",bubble,bubbleText:"",quaternius:true};
+  return g;
+}
+function buildCharacterGroup(c){
+  return Q.ready?buildQuaternius(c):buildMiiGroup(c);
+}
+function setCharAnim(g,name,dt){
+  const u=g.userData;if(!u.mixer) return;
+  u.mixer.update(dt);
+  if(u.anim!==name&&u.actions[name]){
+    const from=u.actions[u.anim],to=u.actions[name];
+    to.reset();to.weight=1;to.play();
+    if(from) from.crossFadeTo(to,0.25,false);
+    u.anim=name;
+  }
 }
 function buildMiiGroup(c){
   const g=new THREE.Group();
@@ -1579,7 +1721,7 @@ function initThree(){
   }catch(e){three=null;return false;}
 }
 function charSignature(c){
-  return [c.name,c.skin,c.hair,c.hairColor,c.eyes,c.mouth,c.outfit,c.accessory,moodOf(c)].join("|");
+  return [c.name,c.body,c.skin,c.hair,c.hairColor,c.eyes,c.mouth,c.outfit,c.accessory,moodOf(c),Q.ready?1:0].join("|");
 }
 function syncThreeChars(t){
   const seen=new Set();
@@ -1589,7 +1731,7 @@ function syncThreeChars(t){
     const sig=charSignature(c);
     if(!entry||entry.sig!==sig){
       if(entry) three.scene.remove(entry.group);
-      const group=buildMiiGroup(c);group.userData.charId=c.id;
+      const group=buildCharacterGroup(c);group.userData.charId=c.id;
       group.traverse(o=>{o.userData.charId=c.id;});
       three.scene.add(group);
       entry={group,sig};three.chars.set(String(c.id),entry);
@@ -1602,10 +1744,16 @@ function syncThreeChars(t){
     while(diff>Math.PI)diff-=Math.PI*2;
     while(diff<-Math.PI)diff+=Math.PI*2;
     g.rotation.y+=diff*0.09;
-    const swing=walking?Math.sin(c._phase)*0.68:Math.sin(c._phase*0.5)*0.07;
-    g.userData.legs.L.rotation.x=swing;g.userData.legs.R.rotation.x=-swing;
-    g.userData.arms.L.rotation.x=-swing*0.85;g.userData.arms.R.rotation.x=swing*0.85;
-    g.userData.head.rotation.y=Math.sin(t/1900+(c._phase||0))*0.14;
+    if(g.userData.mixer){
+      const talking=c._bubble&&t<c._bubbleUntil;
+      setCharAnim(g,walking?"walk":talking?"talk":"idle",0.016);
+      g.position.y=0;
+    }else{
+      const swing=walking?Math.sin(c._phase)*0.68:Math.sin(c._phase*0.5)*0.07;
+      g.userData.legs.L.rotation.x=swing;g.userData.legs.R.rotation.x=-swing;
+      g.userData.arms.L.rotation.x=-swing*0.85;g.userData.arms.R.rotation.x=swing*0.85;
+      g.userData.head.rotation.y=Math.sin(t/1900+(c._phase||0))*0.14;
+    }
     const bubble=g.userData.bubble;
     if(c._bubble&&t<c._bubbleUntil){
       if(g.userData.bubbleText!==c._bubble){
@@ -1659,16 +1807,21 @@ function drawPreview3D(t){
     const sig=charSignature({...draft,age:draft.age});
     if(!preview3d.group||preview3d.sig!==sig){
       if(preview3d.group) preview3d.scene.remove(preview3d.group);
-      preview3d.group=buildMiiGroup(draft);
+      preview3d.group=buildCharacterGroup(draft);
       preview3d.group.position.set(0,0.02,0);
       preview3d.scene.add(preview3d.group);preview3d.sig=sig;
     }
     if(!draftDragging) draftRot+=0.009;
     preview3d.group.rotation.y=draftRot;
-    const sway=Math.sin(t/620)*0.08;
-    preview3d.group.userData.arms.L.rotation.x=sway;
-    preview3d.group.userData.arms.R.rotation.x=-sway;
-    preview3d.group.position.y=0.02+Math.abs(Math.sin(t/620))*0.035;
+    if(preview3d.group.userData.mixer){
+      setCharAnim(preview3d.group,"idle",0.016);
+      preview3d.group.position.y=0.02;
+    }else{
+      const sway=Math.sin(t/620)*0.08;
+      preview3d.group.userData.arms.L.rotation.x=sway;
+      preview3d.group.userData.arms.R.rotation.x=-sway;
+      preview3d.group.position.y=0.02+Math.abs(Math.sin(t/620))*0.035;
+    }
     applySky(preview3d.scene,preview3d.refs,preview3d.hemi,preview3d.dir);
     preview3d.scene.background=new THREE.Color(0xf3efe4);
     preview3d.renderer.render(preview3d.scene,preview3d.camera);

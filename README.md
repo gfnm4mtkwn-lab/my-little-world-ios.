@@ -25,3 +25,9 @@ Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (o
 
 - `index.html` — le jeu complet (HTML/CSS/JS, un seul fichier).
 - `ContentView.swift` — la première version du jeu en SwiftUI, conservée ici.
+
+## Crédits et licences
+
+- Personnages 3D, coiffures et animations : **Quaternius** (« Universal Base Characters » et « Universal Animation Library »), licence **CC0 1.0** (domaine public) — https://quaternius.com
+- Moteur 3D : Three.js (licence MIT).
+- Musique de fond : composition originale générée par le jeu, aucun morceau Nintendo.
