@@ -44,7 +44,7 @@
   .bigbtn{display:block;width:100%;border:2px solid #b9d6e2;border-radius:999px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#ffffff,#e3edf2);color:#3a6b7d;box-shadow:0 3px 8px rgba(90,130,150,.25)}
   .bigbtn:active{transform:scale(.98)}
   .bigbtn.alt{background:linear-gradient(180deg,#5ecbf2,#1d9fd6);color:#fff;border-color:#1d9fd6}
-  #plazaWrap{position:relative;background:linear-gradient(180deg,#fdfefe,#eef3f6)}
+  #plazaWrap{position:relative;background:linear-gradient(180deg,#7ecbf2 0%,#aee3ff 42%,#86d95e 43%,#55a832 100%)}
   #plaza{width:100%;height:auto;display:block;touch-action:none;cursor:grab}
   #plazaBar{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:8px;justify-content:center;padding:0 12px}
   #plazaBar button{border:2px solid #b9d6e2;background:linear-gradient(180deg,#ffffff,#e3edf2);color:#3a6b7d;border-radius:999px;padding:10px 16px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 3px 8px rgba(90,130,150,.3)}
@@ -135,9 +135,20 @@
     <button data-view="journal"><span class="ic">📰</span>Journal</button>
   </nav>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 "use strict";
+/* Compatibilité : roundRect sur anciens navigateurs */
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r||0,w/2,h/2);
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+    this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this;
+  };
+}
+const safeStorage={
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+};
 /* ================= Données ================= */
 const JOBS = {
   "Sans emploi":{icon:"🌱",salary:0,place:"à la maison"},
@@ -188,8 +199,8 @@ function seed(){
     mk("Maya",19,4,4,0,1,1,2,0,"Sportif","Vétérinaire")
   ],journal:[{day:1,hour:9,text:"🌅 Bienvenue dans ton petit monde ! Crée autant d'habitants que tu veux, donne-leur un métier et regarde-les vivre."}]};
 }
-function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));return s&&Array.isArray(s.chars)?s:null;}catch(e){return null;} }
-function save(){ try{const clean={...state,chars:state.chars.map(c=>Object.fromEntries(Object.entries(c).filter(([k])=>!k.startsWith("_"))))};localStorage.setItem(SAVE_KEY,JSON.stringify(clean));}catch(e){} }
+function load(){ try{const s=JSON.parse(safeStorage.get(SAVE_KEY));return s&&Array.isArray(s.chars)?s:null;}catch(e){return null;} }
+function save(){ try{const clean={...state,chars:state.chars.map(c=>Object.fromEntries(Object.entries(c).filter(([k])=>!k.startsWith("_"))))};safeStorage.set(SAVE_KEY,JSON.stringify(clean));}catch(e){} }
 function log(text){ state.journal.unshift({day:state.day,hour:state.hour,text}); state.journal=state.journal.slice(0,80); }
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
 function salaryOf(c){ return Math.round(JOBS[c.job].salary*(1+(c.level-1)*0.15)); }
@@ -789,9 +800,24 @@ function updateCharMovement(c,t){
 function drawPlaza(t){
   const cv=document.getElementById("plaza"); if(!cv) return;
   if(initThree()){
-    for(const c of state.chars) updateCharMovement(c,t);
-    updateThree(t);
-    return;
+    try{
+      for(const c of state.chars) updateCharMovement(c,t);
+      updateThree(t);
+      if(!three.checked){
+        three.checked=true;
+        const gl=three.renderer.getContext();
+        const px=new Uint8Array(4);let colored=false;
+        for(const [fx,fy] of [[0.5,0.75],[0.25,0.6],[0.75,0.6],[0.5,0.3]]){
+          gl.readPixels(Math.floor(gl.drawingBufferWidth*fx),Math.floor(gl.drawingBufferHeight*fy),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+          if(px[3]>0&&!(px[0]>248&&px[1]>248&&px[2]>248)) colored=true;
+        }
+        if(!colored) throw new Error("rendu 3D blanc");
+      }
+      return;
+    }catch(e){
+      threeDisabled=true;three=null;
+      /* on retombe sur le dessin 2D ci-dessous */
+    }
   }
   const ctx=cv.getContext("2d"), W=900,H=1020;
   drawBackdrop(ctx,W,H,t,452,camRot*-70);
@@ -847,8 +873,10 @@ function drawPreview(t){
   drawMii3D(ctx,draft,W/2,566,3.05,draftRot,t/300,false);
 }
 function animLoop(t){
-  if(currentView==="village") drawPlaza(t);
-  if(currentView==="create") drawPreview(t);
+  try{
+    if(currentView==="village") drawPlaza(t);
+    if(currentView==="create") drawPreview(t);
+  }catch(e){/* on réessaiera à la frame suivante */}
   requestAnimationFrame(animLoop);
 }
 requestAnimationFrame(animLoop);
@@ -1103,6 +1131,22 @@ function togglePlay(){
 
 /* ================= Vraie vue 3D (Three.js) ================= */
 let three=null, preview3d=null, camPitch=0.5, camZoom=1.12;
+let threeState="loading"; /* loading | ready | failed */
+(function loadThree(){
+  if(typeof THREE!=="undefined"){threeState="ready";return;}
+  const done=ok=>{threeState=ok?"ready":"failed";};
+  const timer=setTimeout(()=>{if(threeState==="loading")done(false);},5000);
+  try{
+    const sc=document.createElement("script");
+    sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+    sc.async=true;
+    sc.onload=()=>{clearTimeout(timer);done(typeof THREE!=="undefined");};
+    sc.onerror=()=>{clearTimeout(timer);done(false);};
+    document.head.appendChild(sc);
+  }catch(e){clearTimeout(timer);done(false);}
+})();
+let threeDisabled=false;
+
 function mat3(color,rough){return new THREE.MeshStandardMaterial({color:new THREE.Color(color),roughness:rough==null?0.75:rough,metalness:0.02});}
 function faceTexture(c){
   const cv=document.createElement("canvas");cv.width=cv.height=256;
@@ -1362,7 +1406,7 @@ function applySky(scene,refs,hemi,dir){
 }
 function initThree(){
   if(three) return true;
-  if(typeof THREE==="undefined") return false;
+  if(threeDisabled||threeState!=="ready"||typeof THREE==="undefined") return false;
   const cv=document.getElementById("plaza");if(!cv) return false;
   try{
     const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
@@ -1449,7 +1493,7 @@ function pickThreeChar(clientX,clientY){
   return hits.length?hits[0].object.userData.charId:null;
 }
 function drawPreview3D(t){
-  if(typeof THREE==="undefined") return false;
+  if(threeDisabled||threeState!=="ready"||typeof THREE==="undefined") return false;
   const cv=document.getElementById("previewCanvas");if(!cv) return false;
   try{
     if(!preview3d||preview3d.canvas!==cv){
@@ -1488,7 +1532,7 @@ function drawPreview3D(t){
 }
 
 /* ================= Musique de fond douce façon Wii (composition originale) ================= */
-const music={ctx:null,master:null,on:localStorage.getItem("mlwMusic")!=="off",playing:false,step:0,nextTime:0,timer:null};
+const music={ctx:null,master:null,on:safeStorage.get("mlwMusic")!=="off",playing:false,step:0,nextTime:0,timer:null};
 const CHORDS=[
   {bass:130.81,pad:[261.63,329.63,392.0,493.88],mel:[523.25,659.25,783.99,659.25,880.0,783.99,659.25,587.33]},
   {bass:110.0,pad:[220.0,261.63,329.63,392.0],mel:[523.25,440.0,523.25,659.25,587.33,523.25,440.0,392.0]},
@@ -1577,7 +1621,7 @@ function stopMusic(){
 }
 function toggleMusic(){
   music.on=!music.on;
-  try{localStorage.setItem("mlwMusic",music.on?"on":"off");}catch(e){}
+  safeStorage.set("mlwMusic",music.on?"on":"off");
   if(music.on){startMusic();toast("🎵 Musique de fond activée");}
   else{stopMusic();toast("🔇 Musique coupée");}
   updateMusicButtons();
