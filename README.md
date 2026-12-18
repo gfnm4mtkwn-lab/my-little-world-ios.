@@ -13,7 +13,8 @@ Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (o
 - **16 métiers** : médecin, policier, astronaute, détective, boulanger… chacun avec son salaire, son lieu de travail, de l'expérience et des niveaux (le salaire augmente !).
 - **Une vraie vie pour chacun** : bonheur, énergie, satiété, argent, amitiés, humeur, activités selon l'heure (travail, repas, dodo…).
 - **Interface façon Chaîne Mii (Wii)** : place blanche et bleue, boutons pilule, éditeur par catégories avec aperçu qui tourne en 3D.
-- **Personnages en 3D animée** : ils marchent sur la place avec ombres et reflets, discutent en bulles, et tu peux faire glisser la place pour tourner la caméra.
+- **Personnages en 3D animée et détaillés** : proportions réalistes, sourcils, nez, iris colorés, mèches de cheveux, vêtements avec col/boutons/ceinture, chaussures à lacets. Ils marchent avec ombres et reflets, discutent en bulles, et tu peux faire glisser la place pour tourner la caméra.
+- **Décor vivant** : ciel qui change selon l'heure (soleil, coucher de soleil, nuit étoilée), nuages, oiseaux, montagnes, bâtiments de la ville (hôpital, école, boulangerie, boutique…), fontaine animée, arbres, lampadaires, bancs et fleurs.
 - **Simulation** : bouton ▶ Vivre pour laisser le temps passer, ou 🌅 Jour suivant (salaires versés, événements surprises).
 - **Actions** : travailler, manger, dormir, jouer, discuter, faire du sport, changer de métier.
 - **Journal du village** : tout ce qui arrive à tes habitants, jour après jour.
