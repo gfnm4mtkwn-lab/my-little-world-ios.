@@ -12,9 +12,9 @@ Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (o
 - **Personnages illimités** : crée-en autant que tu veux, ils vivent tous dans le village.
 - **16 métiers** : médecin, policier, astronaute, détective, boulanger… chacun avec son salaire, son lieu de travail, de l'expérience et des niveaux (le salaire augmente !).
 - **Une vraie vie pour chacun** : bonheur, énergie, satiété, argent, amitiés, humeur, activités selon l'heure (travail, repas, dodo…).
-- **Interface façon Chaîne Mii (Wii)** : place blanche et bleue, boutons pilule, éditeur par catégories avec aperçu qui tourne en 3D.
+- **Interface façon Chaîne Mii (Wii)** : place au sol damier beige/blanc vue en plongée comme sur la console, gros boutons ronds gris sur les côtés (caméra, habitants, nouveau, jour, groupe, musique, journal, vivre), éditeur par catégories avec aperçu qui tourne en 3D.
 - **Personnages en 3D animée et détaillés** : proportions réalistes, sourcils, nez, iris colorés, mèches de cheveux, vêtements avec col/boutons/ceinture, chaussures à lacets. Ils marchent avec ombres et reflets, discutent en bulles, et tu peux faire glisser la place pour tourner la caméra.
-- **Décor vivant** : ciel qui change selon l'heure (soleil, coucher de soleil, nuit étoilée), nuages, oiseaux, montagnes, bâtiments de la ville (hôpital, école, boulangerie, boutique…), fontaine animée, arbres, lampadaires, bancs et fleurs.
+- **Profondeur façon Wii** : les Mii se baladent librement sur le damier, petits au fond et grands devant, avec ombres douces ; la caméra tourne autour de la place.
 - **Simulation** : bouton ▶ Vivre pour laisser le temps passer, ou 🌅 Jour suivant (salaires versés, événements surprises).
 - **Actions** : travailler, manger, dormir, jouer, discuter, faire du sport, changer de métier.
 - **Vraie vue 3D** : caméra orbitale au doigt (glisser pour tourner/incliner, pincer pour zoomer), personnages et ville en 3D avec ombres portées, sélection d'un habitant au toucher.
