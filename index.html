@@ -1,458 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#7ec850">
+<title>My Little World — Ton petit monde</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#dcefd2;color:#263238}
+  #app{max-width:480px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:#f4f9ee;box-shadow:0 0 40px rgba(0,0,0,.18);position:relative;overflow:hidden}
+  header{background:linear-gradient(180deg,#8fd65e,#6fbf3f);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;z-index:5}
+  header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:.5px;text-shadow:0 2px 0 rgba(0,0,0,.12)}
+  #hud{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;font-weight:700;flex-wrap:wrap}
+  .pill{background:rgba(255,255,255,.28);border-radius:999px;padding:4px 10px}
+  .hudbtn{margin-left:auto;background:#fff;color:#3d7a1e;border:none;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer}
+  .hudbtn:active{transform:scale(.95)}
+  main{flex:1;overflow-y:auto;padding-bottom:16px}
+  .view{display:none}
+  .view.active{display:block}
+  /* ---- Village ---- */
+  #scene{position:relative;height:430px;overflow:hidden;transition:background 1s}
+  #sun{position:absolute;width:56px;height:56px;border-radius:50%;background:#ffe259;box-shadow:0 0 34px #ffe259;transition:all 1s}
+  .cloud{position:absolute;background:#fff;border-radius:999px;opacity:.92;animation:drift linear infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:55%;height:170%;left:16%;top:-85%}
+  .cloud::after{width:40%;height:130%;right:14%;top:-60%}
+  @keyframes drift{from{transform:translateX(-90px)}to{transform:translateX(520px)}}
+  #hills{position:absolute;left:0;right:0;bottom:118px;height:90px;background:radial-gradient(ellipse 240px 90px at 18% 100%,#9ede6e 60%,transparent 61%),radial-gradient(ellipse 280px 100px at 82% 100%,#8bd45c 60%,transparent 61%)}
+  #ground{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(180deg,#7cc94e,#5cab35)}
+  #path{position:absolute;left:0;right:0;bottom:44px;height:34px;background:#ecd9a8;border-top:3px dashed #d9c084;border-bottom:3px dashed #d9c084}
+  .house{position:absolute;bottom:118px;font-size:52px;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2))}
+  .tree{position:absolute;bottom:104px;font-size:40px}
+  .walker{position:absolute;width:62px;margin-left:-31px;text-align:center;cursor:pointer;transition:left 3.2s ease-in-out,top 3.2s ease-in-out;z-index:3}
+  .walker .bob{animation:bob .55s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+  .walker .nametag{display:inline-block;background:rgba(255,255,255,.92);border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;margin-top:-6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .bubble{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;border-radius:12px;padding:4px 9px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18);opacity:0;transition:opacity .3s;pointer-events:none}
+  .bubble.show{opacity:1}
+  .bubble::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
+  .panel{margin:14px;background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 12px rgba(60,90,40,.12)}
+  .panel h2{margin:0 0 8px;font-size:18px}
+  .panel p{margin:6px 0;color:#5b6b60;font-size:14px;line-height:1.45}
+  .bigbtn{display:block;width:100%;border:none;border-radius:16px;padding:15px;font-size:16px;font-weight:900;cursor:pointer;background:#6fbf3f;color:#fff;box-shadow:0 4px 0 #4e8f27}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #4e8f27}
+  .bigbtn.alt{background:#ffb020;box-shadow:0 4px 0 #cc8a10}
+  /* ---- Liste habitants ---- */
+  .card{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:10px 14px;margin:10px 14px;box-shadow:0 3px 10px rgba(60,90,40,.10);cursor:pointer}
+  .card:active{transform:scale(.985)}
+  .card .info{flex:1;min-width:0}
+  .card .name{font-weight:900;font-size:16px}
+  .card .sub{font-size:13px;color:#6b7b6f}
+  .mood{font-size:22px}
+  .bar{height:8px;background:#e6efe0;border-radius:99px;overflow:hidden;margin-top:4px}
+  .bar>i{display:block;height:100%;border-radius:99px;transition:width .5s}
+  /* ---- Créateur ---- */
+  #previewBox{background:linear-gradient(180deg,#bfe8ff,#e8f7d8);border-radius:20px;margin:14px;padding:14px;text-align:center;box-shadow:inset 0 -26px 0 #8bd45c}
+  #previewName{font-weight:900;font-size:18px;margin-top:2px}
+  .group{margin:0 14px 14px;background:#fff;border-radius:18px;padding:13px 14px;box-shadow:0 3px 10px rgba(60,90,40,.10)}
+  .group h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.6px;color:#5b8a3c}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opt{border:2px solid #e0ead6;background:#f7fbf2;border-radius:13px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer}
+  .opt.sel{border-color:#6fbf3f;background:#e6f5d8}
+  .swatch{width:40px;height:40px;border-radius:50%;border:3px solid #e0ead6;cursor:pointer;padding:0}
+  .swatch.sel{border-color:#3d7a1e;transform:scale(1.12)}
+  input[type=text]{width:100%;border:2px solid #e0ead6;border-radius:13px;padding:12px;font-size:16px;font-weight:700;outline:none}
+  input[type=text]:focus{border-color:#6fbf3f}
+  input[type=range]{width:100%;accent-color:#6fbf3f}
+  .jobgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .job{text-align:left;border:2px solid #e0ead6;background:#f7fbf2;border-radius:14px;padding:10px;cursor:pointer;font-weight:800;font-size:14px}
+  .job small{display:block;color:#6b7b6f;font-weight:600;margin-top:2px}
+  .job.sel{border-color:#6fbf3f;background:#e6f5d8}
+  /* ---- Journal ---- */
+  .logitem{margin:8px 14px;background:#fff;border-radius:14px;padding:11px 14px;font-size:14px;box-shadow:0 2px 8px rgba(60,90,40,.08)}
+  .logitem small{color:#8aa08d;font-weight:700}
+  /* ---- Fiche personnage ---- */
+  #sheetWrap{position:absolute;inset:0;background:rgba(30,45,25,.45);display:none;z-index:20}
+  #sheetWrap.open{display:block}
+  #sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:#fbfef7;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease}
+  @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+  #sheet .top{display:flex;gap:14px;align-items:center}
+  #sheet h2{margin:0;font-size:23px}
+  .stat{margin:10px 0}
+  .stat label{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#54655a}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+  .act{border:none;border-radius:15px;padding:13px 8px;font-size:15px;font-weight:900;cursor:pointer;background:#eaf5dd;color:#33691e}
+  .act:active{transform:scale(.96)}
+  .act small{display:block;font-size:11px;font-weight:700;color:#7a9271;margin-top:2px}
+  select{width:100%;border:2px solid #e0ead6;border-radius:13px;padding:11px;font-size:15px;font-weight:700;background:#fff}
+  .danger{background:#ffe3e0!important;color:#b3261e!important}
+  .closebtn{float:right;border:none;background:#e6efe0;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:900;cursor:pointer}
+  /* ---- Navigation ---- */
+  nav{display:flex;background:#fff;border-top:1px solid #e2eedd;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+  nav button{flex:1;border:none;background:none;padding:9px 0 7px;font-size:11px;font-weight:800;color:#8aa08d;cursor:pointer}
+  nav button .ic{display:block;font-size:22px}
+  nav button.sel{color:#3d7a1e}
+  #toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#263238;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;opacity:0;transition:all .3s;z-index:30;pointer-events:none;max-width:92%;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%)}
+  .empty{text-align:center;padding:34px 24px;color:#5b6b60}
+  .empty .big{font-size:64px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌍 My Little World</h1>
+    <div id="hud"></div>
+  </header>
+  <main id="main">
+    <section class="view active" id="view-village">
+      <div id="scene"></div>
+      <div class="panel" id="villagePanel"></div>
+    </section>
+    <section class="view" id="view-people"><div id="peopleList"></div></section>
+    <section class="view" id="view-create"><div id="creator"></div></section>
+    <section class="view" id="view-journal"><div id="journalList"></div></section>
+  </main>
+  <div id="sheetWrap"><div id="sheet"></div></div>
+  <div id="toast"></div>
+  <nav id="nav">
+    <button data-view="village" class="sel"><span class="ic">🏡</span>Village</button>
+    <button data-view="people"><span class="ic">🧑‍🤝‍🧑</span>Habitants</button>
+    <button data-view="create"><span class="ic">➕</span>Créer</button>
+    <button data-view="journal"><span class="ic">📰</span>Journal</button>
+  </nav>
+</div>
+<script>
+"use strict";
+/* ================= Données ================= */
+const JOBS = {
+  "Sans emploi":{icon:"🌱",salary:0,place:"à la maison"},
+  "Médecin":{icon:"🩺",salary:180,place:"à l'hôpital"},
+  "Policier":{icon:"👮",salary:130,place:"au commissariat"},
+  "Pompier":{icon:"🚒",salary:140,place:"à la caserne"},
+  "Cuisinier":{icon:"👨‍🍳",salary:100,place:"au restaurant"},
+  "Professeur":{icon:"📚",salary:120,place:"à l'école"},
+  "Astronaute":{icon:"🚀",salary:250,place:"à la base spatiale"},
+  "Artiste":{icon:"🎨",salary:90,place:"dans son atelier"},
+  "Ingénieur":{icon:"⚙️",salary:170,place:"au bureau"},
+  "Jardinier":{icon:"🌻",salary:80,place:"dans les jardins"},
+  "Commerçant":{icon:"🛍️",salary:110,place:"à sa boutique"},
+  "Musicien":{icon:"🎸",salary:100,place:"en concert"},
+  "Vétérinaire":{icon:"🐾",salary:150,place:"à la clinique"},
+  "Pilote":{icon:"✈️",salary:200,place:"à l'aéroport"},
+  "Boulanger":{icon:"🥐",salary:95,place:"à la boulangerie"},
+  "Détective":{icon:"🕵️",salary:160,place:"sur une enquête"}
+};
+const TRAITS = ["Joyeux","Calme","Curieux","Sportif","Rêveur","Blagueur","Travailleur","Gourmand"];
+const SKINS = ["#ffe0bd","#f1c27d","#e0ac69","#c68642","#8d5524","#5c3a21"];
+const HAIR_COLORS = ["#2b2118","#5a3a1a","#a9742f","#e8c15a","#c33b21","#888","#f2f2f2","#3a6fd8","#e86aa8","#3fae6a"];
+const OUTFITS = ["#e74c3c","#3498db","#2ecc71","#f39c12","#9b59b6","#e86aa8","#1abc9c","#34495e","#f1f1f1","#111"];
+const HAIRSTYLES = ["Court","Long","Crête","Chignon","Bouclé","Chauve"];
+const EYES = ["Points","Grands","Joyeux","Clin d'œil"];
+const MOUTHS = ["Sourire","Grand sourire","Neutre","Étonné"];
+const ACCESSORIES = ["Aucun","Lunettes","Casquette","Chapeau","Lunettes de soleil"];
+const PHRASES = ["Salut ! 👋","Belle journée ! ☀️","J'adore ce village 🏡","Tu as vu le ciel ?","On se fait un café ? ☕","Je suis en forme ! 💪","La vie est belle 🌈","J'ai faim... 🍕","Quel beau monde !","À plus tard !"];
+const SAVE_KEY = "myLittleWorldV2";
+const $ = s => document.querySelector(s);
+const rnd = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+const clamp = v=>Math.max(0,Math.min(100,Math.round(v)));
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-import SwiftUI
+/* ================= État ================= */
+let state = load() || seed();
+let playing = false, playTimer = null, selectedId = null;
 
-struct Character: Identifiable, Codable {
-    var id = UUID()
-    var name: String
-    var emoji: String
-    var job: String
-    var age: Int
-    var money: Int
-    var happiness: Int
-    var energy: Int
-    var hunger: Int
-
-    static let jobs = [
-        "Sans emploi",
-        "Médecin",
-        "Policier",
-        "Pompier",
-        "Cuisinier",
-        "Professeur",
-        "Astronaute",
-        "Artiste",
-        "Ingénieur",
-        "Jardinier",
-        "Commerçant",
-        "Musicien"
-    ]
-
-    var salary: Int {
-        switch job {
-        case "Médecin": return 180
-        case "Policier": return 130
-        case "Pompier": return 140
-        case "Cuisinier": return 100
-        case "Professeur": return 120
-        case "Astronaute": return 250
-        case "Artiste": return 90
-        case "Ingénieur": return 170
-        case "Jardinier": return 80
-        case "Commerçant": return 110
-        case "Musicien": return 100
-        default: return 0
-        }
-    }
+function seed(){
+  const mk=(name,age,skin,hair,hairColor,eyes,mouth,outfit,accessory,trait,job)=>({
+    id:Date.now()+Math.random(),name,age,skin,hair,hairColor,eyes,mouth,outfit,accessory,trait,job,
+    money:rnd(80,300),happy:rnd(65,90),energy:rnd(70,95),food:rnd(60,90),xp:0,level:1,friends:{},x:rnd(12,88),y:rnd(58,82)
+  });
+  return {day:1,hour:9,chars:[
+    mk("Léa",24,1,1,3,1,1,5,0,"Joyeux","Artiste"),
+    mk("Hugo",31,2,0,0,0,0,1,1,"Curieux","Détective"),
+    mk("Maya",19,4,4,0,1,1,2,0,"Sportif","Vétérinaire")
+  ],journal:[{day:1,hour:9,text:"🌅 Bienvenue dans ton petit monde ! Crée autant d'habitants que tu veux, donne-leur un métier et regarde-les vivre."}]};
+}
+function load(){ try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));return s&&Array.isArray(s.chars)?s:null;}catch(e){return null;} }
+function save(){ try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){} }
+function log(text){ state.journal.unshift({day:state.day,hour:state.hour,text}); state.journal=state.journal.slice(0,80); }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+function salaryOf(c){ return Math.round(JOBS[c.job].salary*(1+(c.level-1)*0.15)); }
+function moodOf(c){
+  const score=(c.happy+c.energy+c.food)/3;
+  if(c.energy<20) return "😴";
+  if(c.food<25) return "🍽️";
+  return score>=75?"😄":score>=55?"🙂":score>=35?"😐":"😢";
+}
+function activityOf(c){
+  const h=state.hour;
+  if(h>=23||h<7) return "dort 😴";
+  if(h>=9&&h<17&&c.job!=="Sans emploi") return "travaille "+JOBS[c.job].place+" "+JOBS[c.job].icon;
+  if(h>=12&&h<13) return "déjeune 🍽️";
+  if(h>=19&&h<22) return "se détend 🛋️";
+  return "se promène 🚶";
 }
 
-struct ContentView: View {
-    @State private var characters: [Character] = []
-    @State private var day = 1
-    @State private var showingCreation = false
-    @State private var selectedCharacter: Character?
-
-    private let saveKey = "myLittleWorldCharacters"
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                Color(red: 0.94, green: 0.95, blue: 0.91)
-                    .ignoresSafeArea()
-
-                VStack(spacing: 16) {
-                    header
-
-                    if characters.isEmpty {
-                        emptyWorld
-                    } else {
-                        characterList
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Button(action: nextDay) {
-                        Label("Passer au jour suivant", systemImage: "sun.max.fill")
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.green)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 10)
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showingCreation) {
-                CreateCharacterView { newCharacter in
-                    characters.append(newCharacter)
-                    saveCharacters()
-                }
-            }
-            .sheet(item: $selectedCharacter) { character in
-                CharacterDetailView(
-                    character: character,
-                    onUpdate: { updated in
-                        updateCharacter(updated)
-                    },
-                    onDelete: {
-                        characters.removeAll { $0.id == character.id }
-                        saveCharacters()
-                    }
-                )
-            }
-            .onAppear {
-                loadCharacters()
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 5) {
-                Text("MY LITTLE WORLD")
-                    .font(.system(size: 25, weight: .black))
-                    .foregroundStyle(.green)
-
-                Text("Jour \(day) • \(characters.count) habitants")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button {
-                showingCreation = true
-            } label: {
-                Image(systemName: "plus")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                    .frame(width: 50, height: 50)
-                    .background(Color.green)
-                    .clipShape(Circle())
-            }
-        }
-        .padding()
-    }
-
-    private var emptyWorld: some View {
-        VStack(spacing: 18) {
-            Text("🏡")
-                .font(.system(size: 75))
-
-            Text("Ton monde est vide !")
-                .font(.title2.bold())
-
-            Text("Crée ton premier habitant et commence à construire sa vie.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-
-            Button("Créer mon premier personnage") {
-                showingCreation = true
-            }
-            .font(.headline)
-            .foregroundStyle(.white)
-            .padding()
-            .background(Color.green)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-        }
-        .padding(30)
-    }
-
-    private var characterList: some View {
-        ScrollView {
-            LazyVStack(spacing: 12) {
-                ForEach(characters) { character in
-                    Button {
-                        selectedCharacter = character
-                    } label: {
-                        CharacterCard(character: character)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal)
-        }
-    }
-
-    private func nextDay() {
-        day += 1
-
-        for index in characters.indices {
-            characters[index].money += characters[index].salary
-            characters[index].energy = max(0, characters[index].energy - 10)
-            characters[index].hunger = min(100, characters[index].hunger + 15)
-
-            if characters[index].hunger > 70 {
-                characters[index].happiness = max(
-                    0,
-                    characters[index].happiness - 10
-                )
-            } else {
-                characters[index].happiness = min(
-                    100,
-                    characters[index].happiness + 3
-                )
-            }
-
-            if characters[index].energy < 20 {
-                characters[index].happiness = max(
-                    0,
-                    characters[index].happiness - 5
-                )
-            }
-        }
-
-        saveCharacters()
-    }
-
-    private func updateCharacter(_ updated: Character) {
-        guard let index = characters.firstIndex(where: {
-            $0.id == updated.id
-        }) else { return }
-
-        characters[index] = updated
-        saveCharacters()
-    }
-
-    private func saveCharacters() {
-        if let data = try? JSONEncoder().encode(characters) {
-            UserDefaults.standard.set(data, forKey: saveKey)
-        }
-    }
-
-    private func loadCharacters() {
-        guard let data = UserDefaults.standard.data(forKey: saveKey),
-              let saved = try? JSONDecoder().decode(
-                [Character].self,
-                from: data
-              ) else { return }
-
-        characters = saved
-    }
+/* ================= Avatar style Mii (SVG) ================= */
+function avatar(c,w){
+  const skin=SKINS[c.skin], hair=HAIR_COLORS[c.hairColor], outfit=OUTFITS[c.outfit];
+  let hairSvg="";
+  if(c.hair===0) hairSvg=`<path d="M22 42 Q20 12 50 11 Q80 12 78 42 Q66 26 50 27 Q34 26 22 42Z" fill="${hair}"/>`;
+  if(c.hair===1) hairSvg=`<path d="M19 78 L21 34 Q24 10 50 10 Q76 10 79 34 L81 78 L66 78 L67 40 Q50 24 33 40 L34 78Z" fill="${hair}"/>`;
+  if(c.hair===2) hairSvg=`<path d="M40 30 Q42 2 50 2 Q58 2 60 30 Q50 22 40 30Z" fill="${hair}"/>`;
+  if(c.hair===3) hairSvg=`<circle cx="50" cy="9" r="10" fill="${hair}"/><path d="M22 42 Q20 13 50 12 Q80 13 78 42 Q66 26 50 27 Q34 26 22 42Z" fill="${hair}"/>`;
+  if(c.hair===4) hairSvg=[30,42,54,66].map(x=>`<circle cx="${x}" cy="${x%24?18:14}" r="12" fill="${hair}"/>`).join("")+`<circle cx="24" cy="30" r="10" fill="${hair}"/><circle cx="76" cy="30" r="10" fill="${hair}"/>`;
+  let eyesSvg="";
+  if(c.eyes===0) eyesSvg=`<circle cx="38" cy="47" r="3" fill="#263238"/><circle cx="62" cy="47" r="3" fill="#263238"/>`;
+  if(c.eyes===1) eyesSvg=`<ellipse cx="38" cy="47" rx="6" ry="8" fill="#fff"/><ellipse cx="62" cy="47" rx="6" ry="8" fill="#fff"/><circle cx="38" cy="48" r="3.4" fill="#263238"/><circle cx="62" cy="48" r="3.4" fill="#263238"/><circle cx="39.5" cy="46" r="1.2" fill="#fff"/><circle cx="63.5" cy="46" r="1.2" fill="#fff"/>`;
+  if(c.eyes===2) eyesSvg=`<path d="M31 48 Q38 40 45 48" stroke="#263238" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M55 48 Q62 40 69 48" stroke="#263238" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+  if(c.eyes===3) eyesSvg=`<path d="M31 47 L45 47" stroke="#263238" stroke-width="3.4" stroke-linecap="round"/><circle cx="62" cy="47" r="3.4" fill="#263238"/>`;
+  let mouthSvg="";
+  if(c.mouth===0) mouthSvg=`<path d="M41 60 Q50 68 59 60" stroke="#8a4b3a" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  if(c.mouth===1) mouthSvg=`<path d="M39 59 Q50 74 61 59 Q50 64 39 59Z" fill="#8a4b3a"/><path d="M44 65 Q50 69 56 65 Q50 71 44 65Z" fill="#e87a7a"/>`;
+  if(c.mouth===2) mouthSvg=`<path d="M43 62 L57 62" stroke="#8a4b3a" stroke-width="3.2" stroke-linecap="round"/>`;
+  if(c.mouth===3) mouthSvg=`<ellipse cx="50" cy="62" rx="5" ry="6.5" fill="#8a4b3a"/>`;
+  let accSvg="";
+  if(c.accessory===1) accSvg=`<g stroke="#263238" stroke-width="2.6" fill="rgba(255,255,255,.14)"><circle cx="38" cy="47" r="10"/><circle cx="62" cy="47" r="10"/><path d="M48 47 L52 47" fill="none"/></g>`;
+  if(c.accessory===4) accSvg=`<g fill="#1b2631"><rect x="27" y="40" width="21" height="13" rx="6"/><rect x="52" y="40" width="21" height="13" rx="6"/><rect x="46" y="44" width="8" height="3"/></g>`;
+  if(c.accessory===2) accSvg=`<path d="M24 34 Q26 12 50 12 Q74 12 76 34Z" fill="${outfit}"/><ellipse cx="76" cy="36" rx="16" ry="4.5" fill="${outfit}"/>`;
+  if(c.accessory===3) accSvg=`<ellipse cx="50" cy="30" rx="36" ry="7" fill="#e8c15a"/><path d="M32 30 Q34 10 50 10 Q66 10 68 30Z" fill="#f2d06b"/>`;
+  return `<svg width="${w}" height="${w*1.3}" viewBox="0 0 100 130" aria-label="${esc(c.name)}">
+    <ellipse cx="50" cy="124" rx="24" ry="5" fill="rgba(0,0,0,.16)"/>
+    <rect x="38" y="104" width="9" height="16" rx="4" fill="#3c4a57"/><rect x="53" y="104" width="9" height="16" rx="4" fill="#3c4a57"/>
+    <ellipse cx="41" cy="122" rx="8" ry="4" fill="#263238"/><ellipse cx="59" cy="122" rx="8" ry="4" fill="#263238"/>
+    <path d="M30 82 Q14 92 18 104" stroke="${skin}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M70 82 Q86 92 82 104" stroke="${skin}" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M32 76 Q50 68 68 76 L72 108 Q50 114 28 108Z" fill="${outfit}"/>
+    <circle cx="21" cy="46" r="6" fill="${skin}"/><circle cx="79" cy="46" r="6" fill="${skin}"/>
+    <ellipse cx="50" cy="44" rx="29" ry="31" fill="${skin}"/>
+    <ellipse cx="32" cy="57" rx="6" ry="3.6" fill="#ffb3a0" opacity=".75"/><ellipse cx="68" cy="57" rx="6" ry="3.6" fill="#ffb3a0" opacity=".75"/>
+    ${hairSvg}${eyesSvg}${mouthSvg}${accSvg}
+  </svg>`;
 }
 
-struct CharacterCard: View {
-    let character: Character
+/* ================= Affichage ================= */
+function skyColors(){
+  const h=state.hour;
+  if(h>=7&&h<11) return ["#aee3ff","#e8f7d8",18,70];
+  if(h>=11&&h<17) return ["#7ecbf2","#dff3c8",10,78];
+  if(h>=17&&h<20) return ["#ffb37a","#ffe3b3",86,64];
+  if(h>=20&&h<23) return ["#3b4a7a","#7a6a9a",24,40];
+  return ["#1d2748","#33406e",24,40];
+}
+function renderHud(){
+  const total=state.chars.reduce((s,c)=>s+c.money,0);
+  const icon=state.hour>=7&&state.hour<20?"☀️":"🌙";
+  $("#hud").innerHTML=`<span class="pill">📅 Jour ${state.day}</span>
+    <span class="pill">${icon} ${String(state.hour).padStart(2,"0")}h00</span>
+    <span class="pill">🧑 ${state.chars.length} habitant${state.chars.length>1?"s":""}</span>
+    <span class="pill">💰 ${total} €</span>
+    <button class="hudbtn" onclick="togglePlay()">${playing?"⏸ Pause":"▶ Vivre"}</button>`;
+}
+function renderVillage(){
+  const [top,bottom,sunTop,sunLeft]=skyColors();
+  const night=state.hour>=20||state.hour<7;
+  $("#scene").style.background=`linear-gradient(180deg,${top},${bottom})`;
+  $("#scene").innerHTML=`
+    <div id="sun" style="top:${sunTop}px;left:${sunLeft}%;${night?"background:#f4f1de;box-shadow:0 0 26px #f4f1de;width:42px;height:42px":""}"></div>
+    <div class="cloud" style="width:74px;height:22px;top:34px;animation-duration:46s"></div>
+    <div class="cloud" style="width:54px;height:17px;top:78px;animation-duration:64s;animation-delay:-30s"></div>
+    <div id="hills"></div>
+    <div class="house" style="left:4%">🏠</div><div class="house" style="right:5%">🏡</div>
+    <div class="tree" style="left:30%">🌳</div><div class="tree" style="right:30%">🌲</div>
+    <div id="ground"></div><div id="path"></div>
+    ${state.chars.map(c=>`
+      <div class="walker" id="w-${c.id}" style="left:${c.x}%;top:${c.y}%" onclick="openSheet('${c.id}')">
+        <div class="bubble" id="b-${c.id}"></div>
+        <div class="bob">${avatar(c,54)}</div>
+        <span class="nametag">${esc(c.name)} ${moodOf(c)}</span>
+      </div>`).join("")}`;
+  $("#villagePanel").innerHTML = state.chars.length===0
+    ? `<h2>Ton monde est vide ! 🏡</h2><p>Crée ton premier habitant, choisis son visage, son métier, sa personnalité… puis regarde-le vivre sa vie.</p>
+       <button class="bigbtn" onclick="showView('create')">➕ Créer mon premier personnage</button>`
+    : `<h2>La vie du village</h2>
+       <p>${state.chars.slice(0,4).map(c=>`<b>${esc(c.name)}</b> ${activityOf(c)}`).join(" · ")}${state.chars.length>4?" · …":""}</p>
+       <p>Touche un habitant pour voir sa vie et l'aider. Appuie sur <b>▶ Vivre</b> en haut pour laisser le temps passer tout seul.</p>
+       <button class="bigbtn alt" onclick="nextDay()">🌅 Passer au jour suivant</button>`;
+}
+function bar(label,val,color){
+  return `<div class="stat"><label><span>${label}</span><span>${val}%</span></label>
+    <div class="bar"><i style="width:${val}%;background:${color}"></i></div></div>`;
+}
+function renderPeople(){
+  $("#peopleList").innerHTML = state.chars.length===0
+    ? `<div class="empty"><div class="big">🏡</div><h2>Aucun habitant</h2><p>Va dans l'onglet Créer pour donner vie à ton premier personnage.</p></div>`
+    : state.chars.map(c=>`
+      <div class="card" onclick="openSheet('${c.id}')">
+        <div>${avatar(c,52)}</div>
+        <div class="info">
+          <div class="name">${esc(c.name)} <span style="color:#8aa08d;font-weight:700">· ${c.age} ans</span></div>
+          <div class="sub">${JOBS[c.job].icon} ${c.job}${c.job!=="Sans emploi"?" · niv. "+c.level:""} · ${c.trait} · 💰 ${c.money} €</div>
+          <div class="sub">${activityOf(c)}</div>
+          <div class="bar"><i style="width:${c.happy}%;background:#f5b041"></i></div>
+        </div>
+        <div class="mood">${moodOf(c)}</div>
+      </div>`).join("");
+}
+function renderJournal(){
+  $("#journalList").innerHTML = state.journal.length===0
+    ? `<div class="empty"><div class="big">📰</div><p>Rien pour le moment…</p></div>`
+    : state.journal.map(j=>`<div class="logitem"><small>Jour ${j.day} · ${String(j.hour).padStart(2,"0")}h</small><br>${j.text}</div>`).join("");
+}
+function renderAll(){ renderHud(); renderVillage(); renderPeople(); renderJournal(); save(); }
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("sel",b.dataset.view===name));
+  $("#main").scrollTop=0;
+}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 
-    var body: some View {
-        HStack(spacing: 14) {
-            Text(character.emoji)
-                .font(.system(size: 42))
-                .frame(width: 75, height: 75)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(character.name)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Text(character.job)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                Text("💰 \(character.money) pièces")
-                    .font(.caption.bold())
-                    .foregroundStyle(.green)
-            }
-
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .foregroundStyle(.secondary)
-        }
-        .padding()
-        .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-    }
+/* ================= Créateur de personnage ================= */
+let draft = freshDraft();
+function freshDraft(){
+  return {name:"",age:25,skin:rnd(0,5),hair:rnd(0,5),hairColor:rnd(0,9),eyes:rnd(0,3),mouth:rnd(0,3),
+    outfit:rnd(0,9),accessory:pick([0,0,0,1,2,3,4]),trait:pick(TRAITS),job:"Sans emploi"};
+}
+function optGroup(title,options,key){
+  return `<div class="group"><h3>${title}</h3><div class="opts">${options.map((o,i)=>
+    `<button class="opt ${draft[key]===i?"sel":""}" onclick="setDraft('${key}',${i})">${o}</button>`).join("")}</div></div>`;
+}
+function swatchGroup(title,colors,key){
+  return `<div class="group"><h3>${title}</h3><div class="opts">${colors.map((col,i)=>
+    `<button class="swatch ${draft[key]===i?"sel":""}" style="background:${col}" onclick="setDraft('${key}',${i})" aria-label="${title} ${i+1}"></button>`).join("")}</div></div>`;
+}
+function renderCreator(){
+  $("#creator").innerHTML=`
+    <div id="previewBox">${avatar(draft,120)}<div id="previewName">${esc(draft.name||"Ton personnage")}</div>
+      <div style="font-size:13px;color:#54655a;font-weight:700">${draft.age} ans · ${draft.trait} · ${JOBS[draft.job].icon} ${draft.job}</div></div>
+    <div class="group"><h3>Prénom</h3>
+      <input type="text" id="draftName" maxlength="20" placeholder="Ex : Léo, Emma, Patrick…" value="${esc(draft.name)}" oninput="draft.name=this.value;document.getElementById('previewName').textContent=this.value||'Ton personnage'">
+      <h3 style="margin-top:16px">Âge : <span id="ageVal">${draft.age}</span> ans</h3>
+      <input type="range" min="4" max="90" value="${draft.age}" oninput="draft.age=+this.value;document.getElementById('ageVal').textContent=this.value">
+    </div>
+    ${swatchGroup("Couleur de peau",SKINS,"skin")}
+    ${optGroup("Coiffure",HAIRSTYLES,"hair")}
+    ${swatchGroup("Couleur des cheveux",HAIR_COLORS,"hairColor")}
+    ${optGroup("Yeux",EYES,"eyes")}
+    ${optGroup("Bouche",MOUTHS,"mouth")}
+    ${swatchGroup("Couleur de la tenue",OUTFITS,"outfit")}
+    ${optGroup("Accessoire",ACCESSORIES,"accessory")}
+    <div class="group"><h3>Personnalité</h3><div class="opts">${TRAITS.map(t=>
+      `<button class="opt ${draft.trait===t?"sel":""}" onclick="draft.trait='${t}';renderCreator()">${t}</button>`).join("")}</div></div>
+    <div class="group"><h3>Métier</h3><div class="jobgrid">${Object.entries(JOBS).map(([name,j])=>
+      `<button class="job ${draft.job===name?"sel":""}" onclick="draft.job='${name}';renderCreator()">${j.icon} ${name}<small>${j.salary?j.salary+" € / jour":"à choisir plus tard"}</small></button>`).join("")}</div></div>
+    <div style="margin:0 14px 12px"><button class="bigbtn alt" onclick="randomDraft()">🎲 Personnage au hasard</button></div>
+    <div style="margin:0 14px"><button class="bigbtn" onclick="createCharacter()">✨ Donner vie à ce personnage</button></div>
+    <p style="text-align:center;color:#8aa08d;font-size:13px;padding:0 20px">Tu peux créer autant de personnages que tu veux, sans limite !</p>`;
+}
+function setDraft(key,val){ draft[key]=val; renderCreator(); }
+function randomDraft(){ const name=draft.name; draft=freshDraft(); draft.name=name; draft.job=pick(Object.keys(JOBS)); renderCreator(); }
+function createCharacter(){
+  const name=draft.name.trim();
+  if(!name){ toast("✏️ Donne d'abord un prénom à ton personnage !"); $("#draftName").focus(); return; }
+  const c={...draft,name,id:Date.now()+Math.random(),money:rnd(50,200),happy:85,energy:90,food:80,
+    xp:0,level:1,friends:{},x:rnd(14,86),y:rnd(56,80)};
+  state.chars.push(c);
+  log(`✨ <b>${esc(name)}</b> (${c.age} ans, ${c.trait.toLowerCase()}) vient d'arriver au village${c.job!=="Sans emploi"?` comme ${c.job.toLowerCase()} ${JOBS[c.job].icon}`:""} !`);
+  draft=freshDraft(); renderCreator(); renderAll(); showView("village");
+  toast(`🎉 ${name} a rejoint ton monde !`);
 }
 
-struct CreateCharacterView: View {
-    @Environment(\.dismiss) private var dismiss
-
-    @State private var name = ""
-    @State private var age = 20
-    @State private var job = "Sans emploi"
-    @State private var emoji = "😀"
-
-    let onCreate: (Character) -> Void
-
-    private let emojis = [
-        "😀", "😎", "🥰", "🤠", "🤓",
-        "👩", "👨", "🧑", "👩‍🚀", "👨‍🍳",
-        "🧑‍🎨", "🧑‍⚕️", "🧑‍🚒", "🧑‍🏫"
-    ]
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Identité") {
-                    TextField("Prénom du personnage", text: $name)
-
-                    Stepper("Âge : \(age) ans", value: $age, in: 1...100)
-                }
-
-                Section("Apparence") {
-                    Text("Choisis ton personnage")
-
-                    LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(.flexible()),
-                            count: 4
-                        )
-                    ) {
-                        ForEach(emojis, id: \.self) { item in
-                            Button {
-                                emoji = item
-                            } label: {
-                                Text(item)
-                                    .font(.system(size: 35))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(8)
-                                    .background(
-                                        emoji == item
-                                        ? Color.green.opacity(0.2)
-                                        : Color.clear
-                                    )
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-
-                Section("Métier") {
-                    Picker("Profession", selection: $job) {
-                        ForEach(Character.jobs, id: \.self) { item in
-                            Text(item).tag(item)
-                        }
-                    }
-                }
-
-                Section {
-                    Button("Créer le personnage") {
-                        let character = Character(
-                            name: name.trimmingCharacters(
-                                in: .whitespacesAndNewlines
-                            ),
-                            emoji: emoji,
-                            job: job,
-                            age: age,
-                            money: 100,
-                            happiness: 80,
-                            energy: 100,
-                            hunger: 20
-                        )
-
-                        onCreate(character)
-                        dismiss()
-                    }
-                    .disabled(name.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ).isEmpty)
-                }
-            }
-            .navigationTitle("Nouvel habitant")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Fermer") {
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
+/* ================= Fiche & vie d'un personnage ================= */
+function findChar(id){ return state.chars.find(c=>String(c.id)===String(id)); }
+function openSheet(id){
+  const c=findChar(id); if(!c) return;
+  selectedId=c.id;
+  const best=Object.entries(c.friends).sort((a,b)=>b[1]-a[1])[0];
+  const bestChar=best?findChar(best[0]):null;
+  $("#sheet").innerHTML=`
+    <button class="closebtn" onclick="closeSheet()">✕</button>
+    <div class="top">${avatar(c,86)}
+      <div><h2>${esc(c.name)} ${moodOf(c)}</h2>
+      <div style="color:#6b7b6f;font-weight:700">${c.age} ans · ${c.trait}</div>
+      <div style="font-weight:800">${JOBS[c.job].icon} ${c.job}${c.job!=="Sans emploi"?` · niveau ${c.level}`:""}</div>
+      <div style="color:#6b7b6f">En ce moment : ${activityOf(c)}</div>
+      <div style="font-weight:900;color:#3d7a1e">💰 ${c.money} €${c.job!=="Sans emploi"?` · salaire ${salaryOf(c)} €/jour`:""}</div>
+      ${bestChar?`<div style="color:#6b7b6f">💛 Meilleur ami : <b>${esc(bestChar.name)}</b> (${best[1]} pts)</div>`:""}
+      </div></div>
+    ${bar("😊 Bonheur",c.happy,"#f5b041")}
+    ${bar("⚡ Énergie",c.energy,"#42a5f5")}
+    ${bar("🍽️ Satiété",c.food,"#66bb6a")}
+    ${c.job!=="Sans emploi"?bar("⭐ Expérience métier",c.xp,"#ab47bc"):""}
+    <div class="actions">
+      <button class="act" onclick="act('work')">💼 Travailler<small>${c.job==="Sans emploi"?"choisis d'abord un métier":"+"+Math.round(salaryOf(c)/2)+" € · -15 ⚡"}</small></button>
+      <button class="act" onclick="act('eat')">🍕 Manger<small>-12 € · +40 🍽️</small></button>
+      <button class="act" onclick="act('sleep')">😴 Dormir<small>+55 ⚡</small></button>
+      <button class="act" onclick="act('play')">🎮 Jouer<small>+18 😊 · -10 ⚡</small></button>
+      <button class="act" onclick="act('chat')">💬 Discuter<small>avec un habitant</small></button>
+      <button class="act" onclick="act('sport')">🏃 Sport<small>+10 😊 · -15 ⚡ · -10 🍽️</small></button>
+    </div>
+    <div class="group" style="margin:16px 0 0;box-shadow:none;border:2px solid #e6efe0"><h3>Changer de métier</h3>
+      <select onchange="changeJob(this.value)">${Object.entries(JOBS).map(([name,j])=>
+        `<option value="${name}" ${c.job===name?"selected":""}>${j.icon} ${name}${j.salary?" — "+j.salary+" €/jour":""}</option>`).join("")}</select></div>
+    <div class="actions">
+      <button class="act" onclick="closeSheet();showView('create')">➕ Créer un ami<small>nouveau personnage</small></button>
+      <button class="act danger" onclick="deleteChar()">🗑️ Supprimer<small>${esc(c.name)} quittera le village</small></button>
+    </div>`;
+  $("#sheetWrap").classList.add("open");
+}
+function closeSheet(){ $("#sheetWrap").classList.remove("open"); selectedId=null; }
+$("#sheetWrap").addEventListener("click",e=>{ if(e.target.id==="sheetWrap") closeSheet(); });
+function gainXp(c,amount){
+  if(c.job==="Sans emploi") return;
+  c.xp+=amount;
+  if(c.xp>=100){ c.xp-=100; c.level++; c.happy=clamp(c.happy+15);
+    log(`⭐ <b>${esc(c.name)}</b> passe niveau ${c.level} en tant que ${c.job.toLowerCase()} ! Son salaire augmente.`);
+    toast(`⭐ ${c.name} passe niveau ${c.level} !`); }
+}
+function act(kind){
+  const c=findChar(selectedId); if(!c) return;
+  if(kind==="work"){
+    if(c.job==="Sans emploi"){ toast("🌱 Choisis d'abord un métier pour "+c.name); return; }
+    if(c.energy<15){ toast("😴 "+c.name+" est trop fatigué(e) pour travailler !"); return; }
+    const gain=Math.round(salaryOf(c)/2); c.money+=gain; c.energy=clamp(c.energy-15); c.food=clamp(c.food-10);
+    gainXp(c,20); log(`${JOBS[c.job].icon} <b>${esc(c.name)}</b> a bien travaillé ${JOBS[c.job].place} et gagne ${gain} €.`);
+    toast(`💼 +${gain} € pour ${c.name} !`);
+  }
+  if(kind==="eat"){
+    if(c.money<12){ toast("💸 "+c.name+" n'a pas assez d'argent pour manger !"); return; }
+    c.money-=12; c.food=clamp(c.food+40); c.happy=clamp(c.happy+6);
+    log(`🍕 <b>${esc(c.name)}</b> savoure un bon repas.`); toast(`🍕 ${c.name} s'est régalé(e) !`);
+  }
+  if(kind==="sleep"){ c.energy=clamp(c.energy+55); c.food=clamp(c.food-8);
+    log(`😴 <b>${esc(c.name)}</b> fait une bonne sieste.`); toast(`😴 ${c.name} est reposé(e) !`); }
+  if(kind==="play"){ c.happy=clamp(c.happy+18); c.energy=clamp(c.energy-10);
+    log(`🎮 <b>${esc(c.name)}</b> passe un super moment à jouer.`); toast(`🎮 ${c.name} s'amuse comme un fou !`); }
+  if(kind==="sport"){ c.happy=clamp(c.happy+10); c.energy=clamp(c.energy-15); c.food=clamp(c.food-10);
+    log(`🏃 <b>${esc(c.name)}</b> fait du sport et se sent en pleine forme.`); toast(`🏃 ${c.name} est en forme !`); }
+  if(kind==="chat"){
+    const others=state.chars.filter(o=>o.id!==c.id);
+    if(!others.length){ toast("🧑 Crée un autre habitant pour discuter !"); return; }
+    const o=pick(others);
+    c.friends[o.id]=(c.friends[o.id]||0)+rnd(4,10);
+    o.friends[c.id]=(o.friends[c.id]||0)+rnd(4,10);
+    c.happy=clamp(c.happy+12); o.happy=clamp(o.happy+12);
+    log(`💬 <b>${esc(c.name)}</b> et <b>${esc(o.name)}</b> discutent et rigolent ensemble. Leur amitié grandit 💛`);
+    toast(`💬 ${c.name} discute avec ${o.name} !`);
+  }
+  renderAll(); openSheet(c.id);
+}
+function changeJob(job){
+  const c=findChar(selectedId); if(!c||c.job===job) return;
+  c.job=job; c.xp=0; c.level=1;
+  log(job==="Sans emploi"
+    ? `🌱 <b>${esc(c.name)}</b> prend une pause dans sa vie professionnelle.`
+    : `${JOBS[job].icon} <b>${esc(c.name)}</b> devient ${job.toLowerCase()} ! Nouveau départ ${JOBS[job].place}.`);
+  toast(job==="Sans emploi"?`🌱 ${c.name} est sans emploi`:`${JOBS[job].icon} ${c.name} est maintenant ${job} !`);
+  renderAll(); openSheet(c.id);
+}
+function deleteChar(){
+  const c=findChar(selectedId); if(!c) return;
+  if(!confirm(c.name+" quittera définitivement ton monde. Continuer ?")) return;
+  state.chars=state.chars.filter(o=>o.id!==c.id);
+  log(`👋 <b>${esc(c.name)}</b> a quitté le village. Bonne route !`);
+  closeSheet(); renderAll(); toast(`👋 ${c.name} a quitté le village`);
 }
 
-struct CharacterDetailView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State var character: Character
-
-    let onUpdate: (Character) -> Void
-    let onDelete: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack {
-                        Spacer()
-                        Text(character.emoji)
-                            .font(.system(size: 90))
-                        Spacer()
-                    }
-
-                    Text(character.name)
-                        .font(.title.bold())
-                        .frame(maxWidth: .infinity)
-                }
-
-                Section("Informations") {
-                    LabeledContent("Âge", value: "\(character.age) ans")
-                    LabeledContent("Métier", value: character.job)
-                    LabeledContent("Salaire quotidien", value: "\(character.salary) pièces")
-                    LabeledContent("Argent", value: "\(character.money) pièces")
-                }
-
-                Section("État de vie") {
-                    statRow("Bonheur", value: character.happiness, emoji: "❤️")
-                    statRow("Énergie", value: character.energy, emoji: "⚡")
-                    statRow("Faim", value: character.hunger, emoji: "🍎")
-                }
-
-                Section("Actions") {
-                    Button("Manger (20 pièces)") {
-                        guard character.money >= 20 else { return }
-
-                        character.money -= 20
-                        character.hunger = max(0, character.hunger - 35)
-                        character.happiness = min(100, character.happiness + 5)
-                        onUpdate(character)
-                    }
-
-                    Button("Se reposer") {
-                        character.energy = min(100, character.energy + 30)
-                        onUpdate(character)
-                    }
-
-                    Button("S'amuser") {
-                        character.money = max(0, character.money - 10)
-                        character.happiness = min(100, character.happiness + 20)
-                        character.energy = max(0, character.energy - 10)
-                        onUpdate(character)
-                    }
-                }
-
-                Section {
-                    Button("Supprimer ce personnage", role: .destructive) {
-                        onDelete()
-                        dismiss()
-                    }
-                }
-            }
-            .navigationTitle("Vie du personnage")
-            .navigationBarTitleDisplayMode(.inline)
-        }
-    }
-
-    private func statRow(
-        _ title: String,
-        value: Int,
-        emoji: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("\(emoji) \(title)")
-                Spacer()
-                Text("\(value)%")
-                    .bold()
-            }
-
-            ProgressView(value: Double(value), total: 100)
-                .tint(value < 25 ? .red : .green)
-        }
-    }
+/* ================= Simulation de la vie ================= */
+const EVENTS=[
+  c=>{c.money+=rnd(10,40);return `🍀 <b>${esc(c.name)}</b> trouve un billet par terre. Quelle chance !`;},
+  c=>{c.happy=clamp(c.happy+15);return `🌈 <b>${esc(c.name)}</b> voit un magnifique arc-en-ciel et sourit toute la journée.`;},
+  c=>{c.food=clamp(c.food+25);return `🧁 Un voisin offre un gâteau à <b>${esc(c.name)}</b>. Miam !`;},
+  c=>{c.happy=clamp(c.happy-8);c.energy=clamp(c.energy-10);return `🌧️ <b>${esc(c.name)}</b> se fait surprendre par la pluie sans parapluie.`;},
+  c=>{gainXp(c,30);return `💡 <b>${esc(c.name)}</b> a une super idée au travail et progresse vite !`;},
+  c=>{c.happy=clamp(c.happy+12);return `🎵 <b>${esc(c.name)}</b> entend sa chanson préférée à la radio.`;}
+];
+function tickHour(){
+  state.hour++;
+  if(state.hour>=24){ state.hour=0; startNewDay(); }
+  for(const c of state.chars){
+    const sleeping=state.hour>=23||state.hour<7;
+    const working=state.hour>=9&&state.hour<17&&c.job!=="Sans emploi";
+    c.food=clamp(c.food-(sleeping?1:3));
+    c.energy=clamp(c.energy+(sleeping?11:working?-4:-2));
+    if(c.food<25) c.happy=clamp(c.happy-3);
+    else if(c.trait==="Joyeux") c.happy=clamp(c.happy+1);
+    if(c.energy<15&&!sleeping) c.happy=clamp(c.happy-2);
+  }
+  renderAll();
+  if(selectedId&&$("#sheetWrap").classList.contains("open")) openSheet(selectedId);
 }
+function startNewDay(){
+  state.day++;
+  let totalSalary=0;
+  for(const c of state.chars){
+    if(c.job!=="Sans emploi"){ const s=salaryOf(c); c.money+=s; totalSalary+=s; gainXp(c,15); }
+    c.money=Math.max(0,c.money-15); /* nourriture & vie quotidienne */
+    c.energy=clamp(c.energy+35); c.food=clamp(c.food-10);
+    if(state.day%30===0) c.age++;
+    if(Math.random()<0.30) log(pick(EVENTS)(c));
+  }
+  log(`🌅 <b>Jour ${state.day}</b> — le village se réveille${totalSalary?`. Salaires versés : ${totalSalary} € au total 💰`:""}.`);
+  if(state.day%30===0) log(`🎂 Un mois s'est écoulé : tous les habitants ont pris un an !`);
+}
+function nextDay(){
+  state.hour=8; startNewDay(); renderAll();
+  toast(`🌅 Jour ${state.day} — bonne journée à ton village !`);
+  showView("village");
+}
+function togglePlay(){
+  playing=!playing;
+  if(playing){ playTimer=setInterval(tickHour,2600); toast("▶ Le temps passe… regarde tes habitants vivre !"); }
+  else{ clearInterval(playTimer); toast("⏸ Temps en pause"); }
+  renderHud();
+}
+/* Promenade & bulles de dialogue */
+setInterval(()=>{
+  for(const c of state.chars){
+    const el=document.getElementById("w-"+c.id); if(!el) continue;
+    c.x=Math.max(8,Math.min(92,c.x+rnd(-16,16)));
+    c.y=Math.max(52,Math.min(84,c.y+rnd(-7,7)));
+    el.style.left=c.x+"%"; el.style.top=c.y+"%";
+    el.style.zIndex=Math.round(c.y);
+    if(Math.random()<0.22){
+      const b=document.getElementById("b-"+c.id);
+      if(b){ b.textContent=pick(PHRASES); b.classList.add("show");
+        setTimeout(()=>b.classList.remove("show"),2400); }
+    }
+  }
+},3400);
+
+/* ================= Démarrage ================= */
+renderCreator();
+renderAll();
+</script>
+</body>
+</html>
