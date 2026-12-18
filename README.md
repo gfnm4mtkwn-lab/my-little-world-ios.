@@ -4,7 +4,7 @@ Un petit jeu de vie en format **portrait**, inspiré des Mii de la Wii : crée a
 
 ## 🎮 Jouer
 
-Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (ou active GitHub Pages sur ce dépôt : *Settings → Pages → Branch: main*). Aucune installation, aucune connexion nécessaire : ta partie est sauvegardée automatiquement sur ton appareil.
+Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (ou active GitHub Pages sur ce dépôt : *Settings → Pages → Branch: main*). Aucune installation : ta partie est sauvegardée automatiquement sur ton appareil. La vue 3D utilise Three.js chargé depuis un CDN (connexion requise pour la 3D ; sans connexion, le jeu bascule en vue 2D).
 
 ## ✨ Fonctionnalités
 
@@ -17,6 +17,8 @@ Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (o
 - **Décor vivant** : ciel qui change selon l'heure (soleil, coucher de soleil, nuit étoilée), nuages, oiseaux, montagnes, bâtiments de la ville (hôpital, école, boulangerie, boutique…), fontaine animée, arbres, lampadaires, bancs et fleurs.
 - **Simulation** : bouton ▶ Vivre pour laisser le temps passer, ou 🌅 Jour suivant (salaires versés, événements surprises).
 - **Actions** : travailler, manger, dormir, jouer, discuter, faire du sport, changer de métier.
+- **Vraie vue 3D** : caméra orbitale au doigt (glisser pour tourner/incliner, pincer pour zoomer), personnages et ville en 3D avec ombres portées, sélection d'un habitant au toucher.
+- **Musique de fond douce façon Wii** : boucle originale générée en direct (boîte à musique, nappes, basse), bouton 🎵 pour l'activer/couper, petits sons d'interface.
 - **Journal du village** : tout ce qui arrive à tes habitants, jour après jour.
 
 ## 📁 Fichiers
