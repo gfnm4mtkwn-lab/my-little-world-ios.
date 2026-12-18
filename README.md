@@ -12,7 +12,8 @@ Ouvre simplement le fichier **`index.html`** dans le navigateur de ton iPhone (o
 - **Personnages illimités** : crée-en autant que tu veux, ils vivent tous dans le village.
 - **16 métiers** : médecin, policier, astronaute, détective, boulanger… chacun avec son salaire, son lieu de travail, de l'expérience et des niveaux (le salaire augmente !).
 - **Une vraie vie pour chacun** : bonheur, énergie, satiété, argent, amitiés, humeur, activités selon l'heure (travail, repas, dodo…).
-- **Village vivant** : les habitants se promènent, discutent en bulles, le ciel change selon l'heure du jour.
+- **Interface façon Chaîne Mii (Wii)** : place blanche et bleue, boutons pilule, éditeur par catégories avec aperçu qui tourne en 3D.
+- **Personnages en 3D animée** : ils marchent sur la place avec ombres et reflets, discutent en bulles, et tu peux faire glisser la place pour tourner la caméra.
 - **Simulation** : bouton ▶ Vivre pour laisser le temps passer, ou 🌅 Jour suivant (salaires versés, événements surprises).
 - **Actions** : travailler, manger, dormir, jouer, discuter, faire du sport, changer de métier.
 - **Journal du village** : tout ce qui arrive à tes habitants, jour après jour.
